@@ -3,6 +3,7 @@ package com.appmedica.core;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -13,6 +14,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
@@ -43,6 +45,7 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
     private ObjectAnimator an;
     private boolean fl = false;
     private int stE = S_CFG;
+    private String le = "Sin intentos aún";
 
     protected void initChrome() {
         bd = new BD_Usu(this);
@@ -56,6 +59,13 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
         dt = findViewById(R.id.vDot);
         tq = findViewById(R.id.tvQueue);
         tw = findViewById(R.id.tvWarn);
+
+        if (tq != null) {
+            tq.setOnClickListener(v -> mostrarColaYError());
+        }
+        if (dt != null) {
+            dt.setOnClickListener(v -> mostrarColaYError());
+        }
 
         Button bm = findViewById(R.id.btnMenu);
         if (bm != null && dl != null) {
@@ -84,6 +94,26 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
         }
 
         verificarEnlaceYSincronizar();
+    }
+
+    private void mostrarColaYError() {
+        JSONArray q = bd.rw().getCola();
+        StringBuilder sb = new StringBuilder();
+        sb.append("Estado: ").append(stE == S_ON ? "VERDE" : (stE == S_CFG ? "NARANJA" : "ROJO")).append("\n");
+        sb.append("Último error: ").append(le).append("\n");
+        sb.append("Pendientes: ").append(q.length()).append("\n\n");
+        int n = Math.min(q.length(), 10);
+        for (int i = 0; i < n; i++) {
+            sb.append(i + 1).append(". ").append(q.optString(i, "")).append("\n");
+        }
+        if (q.length() == 0) sb.append("(Cola vacía)");
+
+        new AlertDialog.Builder(this)
+                .setTitle("Cola offline y diagnóstico")
+                .setMessage(sb.toString())
+                .setPositiveButton("Reintentar", (d, w) -> verificarEnlaceYSincronizar())
+                .setNegativeButton("Cerrar", null)
+                .show();
     }
 
     protected String getSheetId() {
@@ -123,12 +153,14 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
         String gurl = getGasUrl();
 
         if (sid.isEmpty() || gurl.isEmpty()) {
+            le = "Falta configurar Sheet o Apps Script";
             stE = S_CFG;
             pintarEstado(S_CFG);
             return;
         }
 
         if (!estaHayRed()) {
+            le = "Sin conexión de red en el dispositivo";
             stE = S_OFF;
             pintarEstado(S_OFF);
             return;
@@ -138,6 +170,7 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
         sh.len(sid, new sheet.Callback<String[]>() {
             @Override
             public void onSuccess(String[] r) {
+                le = "OK";
                 stE = S_ON;
                 pintarEstado(S_ON);
                 flushQueue(sh, sid);
@@ -145,8 +178,10 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
 
             @Override
             public void onError(String e) {
+                le = "Ping/len: " + (e == null || e.isEmpty() ? "error desconocido" : e);
                 stE = S_OFF;
                 pintarEstado(S_OFF);
+                Toast.makeText(BaseDrawerActivity.this, le, Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -191,8 +226,10 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
             @Override
             public void onError(String e) {
                 fl = false;
+                le = "Sync: " + (e == null || e.isEmpty() ? "error desconocido" : e);
                 stE = S_OFF;
                 pintarEstado(S_OFF);
+                Toast.makeText(BaseDrawerActivity.this, le, Toast.LENGTH_LONG).show();
             }
         });
     }
