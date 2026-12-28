@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bio_bg">#F4F9F7</color>
+    <color name="bio_card">#FFFFFF</color>
+    <color name="bio_soft">#E8F3EE</color>
+    <color name="bio_line">#C7E2D6</color>
+    <color name="bio_pri">#0F766E</color>
+    <color name="bio_pri_dk">#115E59</color>
+    <color name="bio_atp">#0284C7</color>
+    <color name="bio_txt">#0F2926</color>
+    <color name="bio_mut">#4B6B66</color>
+    <color name="bio_err">#EF4444</color>
+    <color name="bio_nav">#10201E</color>
+</resources>
