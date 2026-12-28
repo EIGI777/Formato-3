@@ -36,7 +36,7 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
 
     protected static final String K_CFG = "fx_cfg";
     private static final String DEF_GAS = "";
-    private static final String DEF_TK = "";
+    private static final String DEF_TK = "PIWGil100%";
 
     protected BD_Usu bd;
     private DrawerLayout dl;
