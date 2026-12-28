@@ -9,7 +9,6 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
-import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -19,6 +18,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 
+import com.fx.sheet;
+
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 public abstract class BaseDrawerActivity extends AppCompatActivity {
@@ -26,11 +28,21 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
     protected static final String W_MSG =
             "Advertencia: Si un usuario está online y envía datos más actualizados a la app de los que usted está enviando en el momento que este online se modificaran los datos a los que usted está enviando ahora mismo.";
 
+    protected static final int S_OFF = 0; // Rojo: sin red / error Apps Script o Sheet
+    protected static final int S_ON  = 1; // Verde: conectado a Apps Script + Sheet
+    protected static final int S_CFG = 2; // Naranja: falta configurar Sheet o Apps Script
+
+    protected static final String K_CFG = "fx_cfg";
+    private static final String DEF_GAS = "";
+    private static final String DEF_TK = "";
+
     protected BD_Usu bd;
     private DrawerLayout dl;
     private View dt;
     private TextView tq, tw;
     private ObjectAnimator an;
+    private boolean fl = false;
+    private int stE = S_CFG;
 
     protected void initChrome() {
         bd = new BD_Usu(this);
@@ -59,12 +71,8 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
         LinearLayout ni = findViewById(R.id.navItems);
         if (ni != null) {
             ni.removeAllViews();
-            if (bd.ac(rl, "Principal:page")) {
-                ni.addView(navBtn("Principal", MainActivity.class));
-            }
-            if (bd.ac(rl, "Administracion:page")) {
-                ni.addView(navBtn("Administración", AdminActivity.class));
-            }
+            if (bd.ac(rl, "Principal:page")) ni.addView(navBtn("Principal", MainActivity.class));
+            if (bd.ac(rl, "Administracion:page")) ni.addView(navBtn("Administración", AdminActivity.class));
         }
 
         Button lo = findViewById(R.id.btnLogout);
@@ -75,29 +83,128 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
             });
         }
 
-        refrescarEstadoRed();
+        verificarEnlaceYSincronizar();
     }
 
-    private Button navBtn(String tx, Class<?> cl) {
-        Button b = new Button(this);
-        b.setText(tx);
-        b.setOnClickListener(v -> {
-            if (dl != null) dl.closeDrawer(GravityCompat.START);
-            if (!getClass().equals(cl)) {
-                startActivity(new Intent(this, cl));
+    protected String getSheetId() {
+        String raw = getSharedPreferences(K_CFG, MODE_PRIVATE).getString("sheet_raw", "").trim();
+        if (raw.isEmpty()) return "";
+        int i = raw.indexOf("/d/");
+        if (i >= 0) {
+            String rest = raw.substring(i + 3);
+            int s = rest.indexOf('/');
+            return s >= 0 ? rest.substring(0, s) : rest;
+        }
+        return raw;
+    }
+
+    protected String getSheetRaw() {
+        return getSharedPreferences(K_CFG, MODE_PRIVATE).getString("sheet_raw", "");
+    }
+
+    protected String getGasUrl() {
+        String g = getSharedPreferences(K_CFG, MODE_PRIVATE).getString("gas_url", "").trim();
+        return g.isEmpty() ? DEF_GAS : g;
+    }
+
+    protected void guardarEnlaces(String sheetRaw, String gasUrl) {
+        getSharedPreferences(K_CFG, MODE_PRIVATE)
+                .edit()
+                .putString("sheet_raw", sheetRaw == null ? "" : sheetRaw.trim())
+                .putString("gas_url", gasUrl == null ? "" : gasUrl.trim())
+                .apply();
+        verificarEnlaceYSincronizar();
+    }
+
+    protected void verificarEnlaceYSincronizar() {
+        if (tq != null) tq.setText(String.valueOf(bd.rw().countCola()));
+
+        String sid = getSheetId();
+        String gurl = getGasUrl();
+
+        if (sid.isEmpty() || gurl.isEmpty()) {
+            stE = S_CFG;
+            pintarEstado(S_CFG);
+            return;
+        }
+
+        if (!estaHayRed()) {
+            stE = S_OFF;
+            pintarEstado(S_OFF);
+            return;
+        }
+
+        sheet sh = new sheet(gurl, DEF_TK);
+        sh.len(sid, new sheet.Callback<String[]>() {
+            @Override
+            public void onSuccess(String[] r) {
+                stE = S_ON;
+                pintarEstado(S_ON);
+                flushQueue(sh, sid);
+            }
+
+            @Override
+            public void onError(String e) {
+                stE = S_OFF;
+                pintarEstado(S_OFF);
             }
         });
-        return b;
     }
 
-    protected void refrescarEstadoRed() {
-        boolean on = estaOnline();
+    private void flushQueue(sheet sh, String sid) {
+        if (fl) return;
+        if (bd.rw().countCola() == 0) {
+            if (tq != null) tq.setText("0");
+            return;
+        }
+        fl = true;
+        pasoCola(sh, sid);
+    }
+
+    private void pasoCola(sheet sh, String sid) {
+        JSONArray q = bd.rw().getCola();
+        if (q.length() == 0) {
+            fl = false;
+            if (tq != null) tq.setText("0");
+            return;
+        }
+        JSONObject op = q.optJSONObject(0);
+        if (op == null) {
+            bd.rw().consumirPrimeraOrden();
+            pasoCola(sh, sid);
+            return;
+        }
+
+        String ac = op.optString("action", "");
+        String dtOp = op.optString("data", op.toString());
+        String ho = "ColaSync";
+        int flIdx = bd.rw().len(ho) + 1;
+
+        sh.escribir(sid, ho, "A", String.valueOf(flIdx), ac + " | " + dtOp, new sheet.Callback<String>() {
+            @Override
+            public void onSuccess(String r) {
+                bd.rw().consumirPrimeraOrden();
+                if (tq != null) tq.setText(String.valueOf(bd.rw().countCola()));
+                pasoCola(sh, sid);
+            }
+
+            @Override
+            public void onError(String e) {
+                fl = false;
+                stE = S_OFF;
+                pintarEstado(S_OFF);
+            }
+        });
+    }
+
+    private void pintarEstado(int st) {
         if (tq != null) tq.setText(String.valueOf(bd.rw().countCola()));
 
         if (dt != null) {
+            String hx = (st == S_ON) ? "#22C55E" : (st == S_CFG ? "#F59E0B" : "#EF4444");
             GradientDrawable g = new GradientDrawable();
             g.setShape(GradientDrawable.OVAL);
-            g.setColor(Color.parseColor(on ? "#22C55E" : "#EF4444"));
+            g.setColor(Color.parseColor(hx));
             dt.setBackground(g);
 
             if (an == null) {
@@ -115,8 +222,11 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
         }
 
         if (tw != null) {
-            if (on) {
+            if (st == S_ON) {
                 tw.setVisibility(View.GONE);
+            } else if (st == S_CFG) {
+                tw.setText("Configura el enlace de la Sheet (y Apps Script si aplica) en Administración para sincronizar.");
+                tw.setVisibility(View.VISIBLE);
             } else {
                 tw.setText(W_MSG);
                 tw.setVisibility(View.VISIBLE);
@@ -125,10 +235,24 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
     }
 
     protected boolean estaOnline() {
+        return stE == S_ON;
+    }
+
+    private boolean estaHayRed() {
         ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
         if (cm == null) return false;
         NetworkInfo ni = cm.getActiveNetworkInfo();
         return ni != null && ni.isConnected();
+    }
+
+    private Button navBtn(String tx, Class<?> cl) {
+        Button b = new Button(this);
+        b.setText(tx);
+        b.setOnClickListener(v -> {
+            if (dl != null) dl.closeDrawer(GravityCompat.START);
+            if (!getClass().equals(cl)) startActivity(new Intent(this, cl));
+        });
+        return b;
     }
 
     private void irLogin() {
@@ -141,7 +265,7 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (bd != null) refrescarEstadoRed();
+        if (bd != null) verificarEnlaceYSincronizar();
     }
 
     @Override

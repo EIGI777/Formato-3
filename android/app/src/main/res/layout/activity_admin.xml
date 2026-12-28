@@ -66,6 +66,36 @@
                 android:layout_marginTop="14dp"
                 android:text="Agregar permiso" />
 
+            <EditText
+                android:id="@+id/etSheetLink"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:hint="Link o ID de Google Sheet"
+                android:inputType="textUri" />
+
+            <EditText
+                android:id="@+id/etGasUrl"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Link de Apps Script (opcional)"
+                android:inputType="textUri" />
+
+            <Button
+                android:id="@+id/btnSaveCfg"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Guardar enlaces y probar" />
+
+            <Button
+                android:id="@+id/btnRetrySync"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Reintentar sync" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

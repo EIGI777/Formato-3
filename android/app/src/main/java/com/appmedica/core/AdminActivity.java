@@ -38,6 +38,31 @@ public class AdminActivity extends BaseDrawerActivity {
         Button ba = findViewById(R.id.btnAddPerm);
         ba.setOnClickListener(v -> dialogoAgregarPermiso());
 
+        EditText es = findViewById(R.id.etSheetLink);
+        EditText eg = findViewById(R.id.etGasUrl);
+        Button bc = findViewById(R.id.btnSaveCfg);
+        Button br = findViewById(R.id.btnRetrySync);
+
+        if (es != null) es.setText(getSheetRaw());
+        if (eg != null) eg.setText(getSharedPreferences(K_CFG, MODE_PRIVATE).getString("gas_url", ""));
+
+        if (bc != null) {
+            bc.setOnClickListener(v -> {
+                guardarEnlaces(
+                        es == null ? "" : es.getText().toString(),
+                        eg == null ? "" : eg.getText().toString()
+                );
+                Toast.makeText(this, "Enlaces guardados. Probando conexión...", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        if (br != null) {
+            br.setOnClickListener(v -> {
+                Toast.makeText(this, "Reintentando sincronización...", Toast.LENGTH_SHORT).show();
+                verificarEnlaceYSincronizar();
+            });
+        }
+
         renderTablas(rl);
     }
 
@@ -54,7 +79,7 @@ public class AdminActivity extends BaseDrawerActivity {
                         encolar("add_role", np);
                         JSONObject ses = bd.rw().getSesion();
                         renderTablas(ses == null ? BD_Usu.R_U : ses.optString("permisos", BD_Usu.R_U));
-                        refrescarEstadoRed();
+                        verificarEnlaceYSincronizar();
                     }
                 })
                 .show();
@@ -117,7 +142,7 @@ public class AdminActivity extends BaseDrawerActivity {
                     }
                     bd.sa(p, clave, isChecked);
                     encolar("set_matrix", p + ":" + clave + "=" + isChecked);
-                    refrescarEstadoRed();
+                    verificarEnlaceYSincronizar();
                 });
                 row.addView(cb);
             }
@@ -146,7 +171,7 @@ public class AdminActivity extends BaseDrawerActivity {
                         Toast.makeText(this, "Debe quedar al menos un Gerente.", Toast.LENGTH_SHORT).show();
                     } else {
                         encolar("set_user_role", filas[which] + ":" + rol + "=" + isChecked);
-                        refrescarEstadoRed();
+                        verificarEnlaceYSincronizar();
                     }
                 })
                 .setPositiveButton("Listo", null)
