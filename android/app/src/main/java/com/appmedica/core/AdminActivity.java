@@ -103,11 +103,13 @@ public class AdminActivity extends BaseDrawerActivity {
         TableRow h = new TableRow(this);
         TextView t0 = new TextView(this);
         t0.setText(titulo);
+        t0.setTextColor(0xFF0F2926);
         t0.setPadding(12, 8, 16, 8);
         h.addView(t0);
         for (String p : bd.pr()) {
             TextView tv = new TextView(this);
             tv.setText(p);
+            tv.setTextColor(0xFF0F2926);
             tv.setPadding(12, 8, 12, 8);
             h.addView(tv);
         }
@@ -121,6 +123,7 @@ public class AdminActivity extends BaseDrawerActivity {
         TableRow row = new TableRow(this);
         TextView lbl = new TextView(this);
         lbl.setText(label);
+        lbl.setTextColor(0xFF0F2926);
         lbl.setPadding(12, 8, 16, 8);
         row.addView(lbl);
 
@@ -137,6 +140,7 @@ public class AdminActivity extends BaseDrawerActivity {
             } else {
                 CheckBox cb = new CheckBox(this);
                 cb.setChecked(bd.ac(p, clave));
+                cb.setTextColor(0xFF0F2926);
                 cb.setEnabled(!esGerente);
                 cb.setOnCheckedChangeListener((bv, isChecked) -> {
                     if (esGerente) {
