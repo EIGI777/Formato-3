@@ -40,19 +40,22 @@ public class AdminActivity extends BaseDrawerActivity {
 
         EditText es = findViewById(R.id.etSheetLink);
         EditText eg = findViewById(R.id.etGasUrl);
+        EditText et = findViewById(R.id.etToken);
         Button bc = findViewById(R.id.btnSaveCfg);
         Button br = findViewById(R.id.btnRetrySync);
 
         if (es != null) es.setText(getSheetRaw());
         if (eg != null) eg.setText(getSharedPreferences(K_CFG, MODE_PRIVATE).getString("gas_url", ""));
+        if (et != null) et.setText(getSharedPreferences(K_CFG, MODE_PRIVATE).getString("gas_tk", ""));
 
         if (bc != null) {
             bc.setOnClickListener(v -> {
                 guardarEnlaces(
                         es == null ? "" : es.getText().toString(),
-                        eg == null ? "" : eg.getText().toString()
+                        eg == null ? "" : eg.getText().toString(),
+                        et == null ? "" : et.getText().toString()
                 );
-                Toast.makeText(this, "Enlaces guardados. Probando conexión...", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Enlaces y token guardados. Probando conexión...", Toast.LENGTH_SHORT).show();
             });
         }
 

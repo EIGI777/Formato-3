@@ -138,10 +138,20 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
     }
 
     protected void guardarEnlaces(String sheetRaw, String gasUrl) {
+        guardarEnlaces(sheetRaw, gasUrl, getGasToken());
+    }
+
+    protected String getGasToken() {
+        String t = getSharedPreferences(K_CFG, MODE_PRIVATE).getString("gas_tk", "").trim();
+        return t.isEmpty() ? DEF_TK : t;
+    }
+
+    protected void guardarEnlaces(String sheetRaw, String gasUrl, String gasToken) {
         getSharedPreferences(K_CFG, MODE_PRIVATE)
                 .edit()
                 .putString("sheet_raw", sheetRaw == null ? "" : sheetRaw.trim())
                 .putString("gas_url", gasUrl == null ? "" : gasUrl.trim())
+                .putString("gas_tk", gasToken == null ? "" : gasToken.trim())
                 .apply();
         verificarEnlaceYSincronizar();
     }
@@ -166,7 +176,7 @@ public abstract class BaseDrawerActivity extends AppCompatActivity {
             return;
         }
 
-        sheet sh = new sheet(gurl, DEF_TK);
+        sheet sh = new sheet(gurl, getGasToken());
         sh.len(sid, new sheet.Callback<String[]>() {
             @Override
             public void onSuccess(String[] r) {

@@ -171,6 +171,19 @@
                         android:textColorHint="@color/bio_mut"
                         android:textSize="13sp" />
 
+                    <EditText
+                        android:id="@+id/etToken"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_bio_box"
+                        android:hint="Token de Apps Script (opcional)"
+                        android:inputType="textPassword"
+                        android:paddingHorizontal="12dp"
+                        android:textColor="@color/bio_txt"
+                        android:textColorHint="@color/bio_mut"
+                        android:textSize="13sp" />
+
                     <Button
                         android:id="@+id/btnSaveCfg"
                         android:layout_width="match_parent"
